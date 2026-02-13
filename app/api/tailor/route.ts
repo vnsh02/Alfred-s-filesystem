@@ -7,8 +7,36 @@ const groq = new Groq({
 
 export async function POST(req: Request) {
     try {
-        const { resumeText, jobTitle, jobDescription } = await req.json();
+        const { resumeText, jobTitle, jobDescription, mode } = await req.json();
 
+        if (mode === "latex") {
+            const prompt = `
+          You are a professional resume writer and LaTeX expert.
+          Convert the following resume into a professional, ATS-optimized LaTeX document, TAILORED for the job below.
+          
+          Job Title: ${jobTitle}
+          Job Description: ${jobDescription}
+          Original Resume: ${resumeText}
+
+          Requirements:
+          1. Use standard LaTeX packages (article, geometry, enumitem).
+          2. Explicitly highlight skills and experience relevant to the job.
+          3. Ensure it looks modern and professional.
+          4. Return ONLY the LaTeX code, starting with \\documentclass and ending with \\end{document}.
+          5. Do not include any explanations or markdown formatting outside the code.
+        `;
+
+            const chatCompletion = await groq.chat.completions.create({
+                messages: [{ role: "user", content: prompt }],
+                model: "llama-3.3-70b-versatile",
+                temperature: 0.1,
+                max_tokens: 4096,
+            });
+
+            return NextResponse.json({ latex: chatCompletion.choices[0]?.message?.content });
+        }
+
+        // Default: Suggestions and optimized bullet
         const prompt = `
       You are an expert resume optimizer. 
       Job Title: ${jobTitle}
@@ -29,13 +57,8 @@ export async function POST(req: Request) {
     `;
 
         const chatCompletion = await groq.chat.completions.create({
-            messages: [
-                {
-                    role: "user",
-                    content: prompt,
-                },
-            ],
-            model: "llama-3.3-70b-versatile", // Using a reliable model, user mentioned openai/gpt-oss-120b but llama-3.3-70b is well-supported on Groq
+            messages: [{ role: "user", content: prompt }],
+            model: "llama-3.3-70b-versatile",
             temperature: 0.7,
             max_tokens: 1024,
             response_format: { type: "json_object" },
@@ -43,7 +66,7 @@ export async function POST(req: Request) {
 
         const content = chatCompletion.choices[0]?.message?.content;
         return NextResponse.json(JSON.parse(content || "{}"));
-    } catch (error) {
+    } catch (error: any) {
         console.error("Groq API Error:", error);
         return NextResponse.json({ error: "Failed to generate suggestions" }, { status: 500 });
     }

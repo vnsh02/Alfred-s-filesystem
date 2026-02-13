@@ -1,76 +1,184 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
-import { Upload, Cpu } from "lucide-react";
+import { useState, useRef } from "react";
+import { Upload, ArrowRight, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { motion } from "framer-motion";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Header } from "@/components/layout/Header";
+import { Footer } from "@/components/layout/Footer";
+import { Button } from "@/components/ui/Button";
 
 export default function LandingPage() {
+  const router = useRouter();
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadStatus, setUploadStatus] = useState<"idle" | "success" | "error">("idle");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileAction = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement> | React.DragEvent) => {
+    let file: File | null = null;
+
+    if ("files" in e.target && e.target.files) {
+      file = e.target.files[0];
+    } else if ("dataTransfer" in e && e.dataTransfer.files) {
+      e.preventDefault();
+      file = e.dataTransfer.files[0];
+    }
+
+    if (!file || file.type !== "application/pdf") {
+      if (file) alert("Please upload a PDF file.");
+      return;
+    }
+
+    setIsUploading(true);
+    setUploadStatus("idle");
+
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const response = await fetch("/api/upload-resume", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (response.ok) {
+        const { extractedText } = await response.json();
+
+        // Step 2: Extract structured data
+        const extractRes = await fetch("/api/extract", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: extractedText }),
+        });
+
+        if (extractRes.ok) {
+          const profileData = await extractRes.json();
+          // Store in localStorage for the dashboard to use
+          localStorage.setItem("userProfile", JSON.stringify(profileData));
+          localStorage.setItem("resumeText", extractedText);
+
+          setUploadStatus("success");
+          setTimeout(() => {
+            router.push("/dashboard");
+          }, 1500);
+        } else {
+          setUploadStatus("error");
+          alert("Failed to analyze resume structure.");
+        }
+      } else {
+        const err = await response.json();
+        alert(err.error || "Upload failed");
+        setUploadStatus("error");
+      }
+    } catch (error) {
+      console.error(error);
+      setUploadStatus("error");
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const onDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+  };
+
   return (
-    <main className="min-h-screen flex flex-col items-center justify-center relative overflow-hidden px-6">
-      {/* Background Decor */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-nexus-brand/10 blur-[120px] rounded-full -translate-y-1/2 translate-x-1/2" />
-      <div className="absolute bottom-0 left-0 w-96 h-96 bg-nexus-highlight/5 blur-[120px] rounded-full translate-y-1/2 -translate-x-1/2" />
+    <div className="min-h-screen bg-nexus-dark text-white flex flex-col font-sans selection:bg-nexus-brand selection:text-white">
+      <Header />
 
-      <div className="z-10 text-center max-w-4xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="w-16 h-16 bg-nexus-brand/20 rounded-2xl flex items-center justify-center mx-auto mb-8 border border-nexus-brand/30 ring-4 ring-nexus-brand/10"
-        >
-          <Cpu className="text-nexus-brand" size={32} />
-        </motion.div>
+      <main className="flex-1 flex flex-col justify-center relative">
 
-        <motion.p
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-nexus-brand font-black uppercase tracking-[0.4em] mb-4 text-xs sm:text-sm"
-        >
-          Project Nexus
-        </motion.p>
+        {/* Ambient Background - More abstract and premium */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-[20%] left-[10%] w-[600px] h-[600px] bg-nexus-brand/5 blur-[120px] rounded-full mix-blend-screen animate-pulse-slow" />
+          <div className="absolute bottom-[20%] right-[10%] w-[500px] h-[500px] bg-blue-500/5 blur-[100px] rounded-full mix-blend-screen" />
+        </div>
 
-        <motion.h1
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.1, duration: 0.8 }}
-          className="text-6xl sm:text-8xl md:text-9xl font-black tracking-tighter mb-8 text-white leading-[0.9]"
-        >
-          SCALE <br /> <span className="text-glow">HIGHER.</span>
-        </motion.h1>
+        {/* Hero Section */}
+        <section className="relative px-6 py-20 flex flex-col items-center justify-center min-h-[85vh]">
+          <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-2 gap-20 items-center z-10">
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3 }}
-          className="mt-12 group"
-        >
-          <div className="max-w-md mx-auto relative">
-            <div className="absolute -inset-4 bg-nexus-brand/10 blur-2xl rounded-[3rem] opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-            <div className="relative glass p-12 rounded-[2.5rem] border-dashed border-2 border-white/20 group-hover:border-nexus-brand/50 transition-colors cursor-pointer flex flex-col items-center justify-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-nexus-brand/10 flex items-center justify-center text-nexus-brand group-hover:scale-110 transition-transform">
-                <Upload size={32} />
-              </div>
-              <div>
-                <p className="text-xl font-bold text-white uppercase tracking-tight">Drop Resume Here</p>
-                <p className="text-white/40 text-[10px] mt-1 uppercase tracking-[0.2em] font-black">AI will analyze instantly</p>
-              </div>
+            {/* Left Column: Copy */}
+            <div className="flex flex-col gap-10 text-center lg:text-left">
+              <motion.div
+                initial={{ opacity: 0, y: 30 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.8, ease: "easeOut" }}
+                className="space-y-8"
+              >
+                <h1 className="text-6xl md:text-8xl font-black tracking-tighter leading-[0.9] uppercase italic text-white">
+                  Stop Searching. <br />
+                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-nexus-brand to-white text-glow">Start Interviewing.</span>
+                </h1>
+
+                <p className="text-lg text-white/50 max-w-xl mx-auto lg:mx-0 font-medium leading-relaxed">
+                  Sharkyyy is the first <span className="text-white">autonomous career agent</span>. It scans the web, tailors your resume for every single job, and applies on your behalf 24/7.
+                </p>
+
+                <div className="flex flex-col sm:flex-row items-center gap-6 justify-center lg:justify-start pt-4">
+                  <Link href="/dashboard">
+                    <Button
+                      size="lg"
+                      className="h-14 px-10 rounded-full text-xs font-black tracking-[0.2em] uppercase bg-nexus-brand text-white hover:bg-white hover:text-nexus-dark transition-all duration-300 shadow-[0_0_20px_rgba(97,161,152,0.4)] hover:shadow-[0_0_40px_rgba(255,255,255,0.6)] flex items-center gap-2"
+                    >
+                      Dashboard <ArrowRight size={16} />
+                    </Button>
+                  </Link>
+                  <Link href="/process" className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.2em] text-white/40 hover:text-white transition-colors group">
+                    View Logic <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
+                  </Link>
+                </div>
+              </motion.div>
             </div>
-          </div>
-        </motion.div>
 
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.6 }}
-          className="mt-16 flex justify-center gap-4"
-        >
-          <Link href="/dashboard">
-            <Button size="lg" className="rounded-full px-12 uppercase tracking-widest text-xs font-black ring-8 ring-nexus-brand/5">
-              Enter Dashboard
-            </Button>
-          </Link>
-        </motion.div>
-      </div>
-    </main>
+            {/* Right Column: Visual placeholder / Dashboard Preview */}
+            <motion.div
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.2, duration: 0.8 }}
+              className="relative w-full max-w-md mx-auto lg:ml-auto"
+            >
+              <Link href="/dashboard" className="relative group block">
+                {/* Glowing Border Layout */}
+                <div className="absolute -inset-0.5 bg-gradient-to-br from-nexus-brand/30 to-blue-600/30 rounded-3xl blur opacity-30 group-hover:opacity-75 transition duration-500" />
+
+                <div className="relative bg-nexus-dark border border-white/10 rounded-3xl p-1 overflow-hidden">
+                  <div className="bg-[#050b14] rounded-[1.4rem] p-8 min-h-[420px] flex flex-col items-center justify-center gap-8 relative overflow-hidden text-center">
+
+                    {/* Grid Background inside card */}
+                    <div className="absolute inset-0 bg-[url('/grid.svg')] bg-center opacity-10 pointer-events-none" />
+
+                    <div className="w-24 h-24 rounded-3xl bg-white/[0.03] border border-white/10 flex items-center justify-center text-nexus-brand group-hover:scale-105 group-hover:bg-white/[0.05] group-hover:border-nexus-brand/30 transition-all duration-500">
+                      <ShieldCheck size={48} strokeWidth={1} />
+                    </div>
+
+                    <div className="space-y-4 z-10">
+                      <h3 className="text-3xl font-bold text-white tracking-tight">Dashboard</h3>
+                      <p className="text-white/40 text-[10px] uppercase tracking-widest font-mono max-w-[200px] mx-auto">
+                        Your professional career command center is ready.
+                      </p>
+                      <div className="pt-4">
+                        <span className="inline-flex items-center gap-2 text-nexus-brand text-xs font-bold uppercase tracking-widest group-hover:gap-4 transition-all">
+                          DASHBOARD <ArrowRight size={14} />
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </Link>
+            </motion.div>
+
+          </div>
+        </section>
+
+      </main>
+
+      <Footer />
+    </div>
   );
 }

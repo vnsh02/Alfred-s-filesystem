@@ -1,0 +1,39 @@
+\documentclass[a4paper,10pt]{article}
+\usepackage[left=0.75in,top=0.6in,right=0.75in,bottom=0.6in]{geometry}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{titlesec}
+
+% Sections formatting
+\titleformat{\section}{
+  \vspace{-4pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+\begin{document}
+
+% Header
+\begin{center}
+    {\Huge \textbf{VAR_NAME}} \\ \vspace{2pt}
+    VAR_EMAIL $|$ VAR_PHONE $|$ \href{VAR_LINKEDIN}{LinkedIn} $|$ \href{VAR_GITHUB}{GitHub}
+\end{center}
+
+% Education
+\section{Education}
+\textbf{VAR_UNIVERSITY} \hfill VAR_ED_DATES \\
+\textit{VAR_DEGREE} \hfill VAR_GPA
+
+% Experience
+\section{Experience}
+VAR_EXPERIENCE_SECTION
+
+% Skills
+\section{Skills}
+\begin{itemize}[leftmargin=0.15in, label={}]
+    \small{\item{
+     \textbf{Languages}: VAR_SKILLS_LANGUAGES \\
+     \textbf{Technologies}: VAR_SKILLS_TECHS \\
+     \textbf{Tools}: VAR_SKILLS_TOOLS
+    }}
+\end{itemize}
+
+\end{document}
