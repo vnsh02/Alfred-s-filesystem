@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@mherod/get-cookie": "^4.4.1",
+    "@primno/dpapi": "^2.0.1",
     "framer-motion": "^12.34.0",
     "groq-sdk": "^0.37.0",
     "lucide-react": "^0.563.0",
