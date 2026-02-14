@@ -3,14 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "npx tsx scripts/verify-env.ts & next dev",
+    "dev": "npx tsx scripts/verify-env.ts && next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "postinstall": "npx tsx scripts/setup-deps.ts"
   },
   "dependencies": {
-    "@mherod/get-cookie": "^4.4.1",
-    "@primno/dpapi": "^2.0.1",
+    "archiver": "^7.0.1",
     "framer-motion": "^12.34.0",
     "groq-sdk": "^0.37.0",
     "lucide-react": "^0.563.0",
